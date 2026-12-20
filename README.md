@@ -2,6 +2,8 @@
 
 RC Track Designer v0.5.0 ist ein maßstabsgetreuer 2D-Layouteditor für RC-Car-Rennstrecken. Die Anwendung verwendet intern Meter; Kurvenradien beziehen sich auf die Mittellinie.
 
+[Aktuelle Windows-Version herunterladen](https://github.com/carbonkid88/RC-Track-Designer/releases/latest)
+
 Neben klassischen Streckenlayouts richtet sich der Editor an Vereine und Fahrer im **Indoor Carpet Racing**, die **Temporary Track Layouts** (temporäre Streckenlayouts) planen. Ein typischer Einsatz sind Teppichstrecken in gemeinsam genutzten Sporthallen von Schulen oder Sportvereinen: Die Strecke wird für Training oder Rennen aufgebaut und anschließend wieder abgebaut.
 
 ## Screenshots
@@ -333,6 +335,8 @@ incrementally without preventing application startup.
 - If both possible curve orientations are equally suitable during automatic continuation, the editor deterministically chooses one. The curve can then be released, freely rotated and snapped through the desired connector.
 
 ## v0.5.0 features
+
+[Download the latest Windows release](https://github.com/carbonkid88/RC-Track-Designer/releases/latest)
 
 - Printing, PDF export and tape measure
 - Restricted areas, start/finish line, timing loop, numbered starting positions and drivers' stand
