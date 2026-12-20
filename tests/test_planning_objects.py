@@ -131,7 +131,7 @@ def test_numeric_marker_properties_are_editable_in_properties_panel():
     window.close()
 
 
-def test_format_6_roundtrip_preserves_multiple_marker_types_and_lock(tmp_path):
+def test_current_format_roundtrip_preserves_multiple_marker_types_and_lock(tmp_path):
     project = TrackProject(30, 20, planning_objects=[
         PlanningObject("start_finish", Point(5, 6), length=2.5, heading_deg=15),
         PlanningObject("timing_loop", Point(12, 9), length=3, locked=True),
@@ -140,7 +140,7 @@ def test_format_6_roundtrip_preserves_multiple_marker_types_and_lock(tmp_path):
     save_project(project, path)
     raw = json.loads(path.read_text(encoding="utf-8"))
     loaded = load_project(path)
-    assert FORMAT_VERSION == raw["format_version"] == 6
+    assert FORMAT_VERSION == raw["format_version"] == 7
     assert loaded == project
     assert len(raw["planning_objects"]) == 2
 

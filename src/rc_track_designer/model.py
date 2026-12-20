@@ -285,11 +285,12 @@ class PlanningObject:
             Point(self.center.x + across.x, self.center.y + across.y),
         )
 
-    def fits_hall(self, hall_length: float, hall_width: float) -> bool:
+    def bounds(self) -> tuple[float, float, float, float]:
+        """Return the world-space minimum and maximum on each axis."""
         if self.kind == "restricted_circle":
             radius = self.length / 2
-            return (radius <= self.center.x <= hall_length - radius
-                    and radius <= self.center.y <= hall_width - radius)
+            return (self.center.x - radius, self.center.y - radius,
+                    self.center.x + radius, self.center.y + radius)
         if self.kind == "restricted_polygon":
             angle = radians(self.heading_deg)
             points = [Point(self.center.x + point.x * cos(angle) - point.y * sin(angle),
@@ -297,8 +298,24 @@ class PlanningObject:
                       for point in self.points]
         else:
             points = self.corners()
-        return all(0 <= point.x <= hall_length and 0 <= point.y <= hall_width
-                   for point in points)
+        return (min(p.x for p in points), min(p.y for p in points),
+                max(p.x for p in points), max(p.y for p in points))
+
+    def fits_hall(self, hall_length: float, hall_width: float) -> bool:
+        left, bottom, right, top = self.bounds()
+        tolerance = 1e-9
+        return (left >= -tolerance and bottom >= -tolerance
+                and right <= hall_length + tolerance and top <= hall_width + tolerance)
+
+    def clamped_center(self, target: Point, hall_length: float,
+                       hall_width: float) -> Point | None:
+        left, bottom, right, top = self.bounds()
+        if right - left > hall_length + 1e-9 or top - bottom > hall_width + 1e-9:
+            return None
+        return Point(
+            min(max(target.x, self.center.x - left), self.center.x + hall_length - right),
+            min(max(target.y, self.center.y - bottom), self.center.y + hall_width - top),
+        )
 
     def to_dict(self) -> dict:
         return {
@@ -362,6 +379,7 @@ class TrackProject:
     editor_mode: str = "normal"
     planning_objects: list[PlanningObject] = field(default_factory=list)
     restricted_attachments: list[RestrictedAttachment] = field(default_factory=list)
+    legacy_race_line: object = None
 
     def __post_init__(self) -> None:
         if self.editor_mode not in {"normal", "indoor"}:

@@ -1,4 +1,4 @@
-RC Track Designer v0.4.0 Beta 2 - Windows 64 Bit
+RC Track Designer v0.5.0-dev - Windows 64 Bit
 ================================================
 
 SYSTEMVORAUSSETZUNGEN
@@ -29,10 +29,11 @@ BEARBEITUNGSMODI
 - Der normale Modus plant gefüllte Fahrbahnelemente.
 - Der Hallenmodus plant frei platzierbare gelbe Streckenbegrenzungen auf einer
   anthrazitfarbenen Teppichfläche.
-- Vor einem Moduswechsel müssen ungespeicherte Änderungen gespeichert werden.
+- Beim Moduswechsel kannst du ungespeicherte Änderungen speichern oder verwerfen
+  oder den Wechsel abbrechen.
   Der Zielmodus beginnt anschließend mit einem leeren Streckenbereich.
 
-Weitere Hinweise stehen in README.md und RELEASE_NOTES_v0.4.0-beta2.md.
+Weitere Hinweise stehen in README.md und CHANGELOG.md.
 
 LIZENZ
 Die vollständigen Lizenzbedingungen stehen in LICENSE.txt und im Programm unter

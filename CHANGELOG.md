@@ -1,5 +1,24 @@
 # Changelog
 
+## [0.5.0-dev] - Unveröffentlicht
+
+### Hinzugefügt
+
+- Drucken und PDF-Export, Maßband, Sperrflächen, Start-/Ziellinie, Zählschleife, Startplätze und Fahrerstand
+
+
+- Global wählbares metrisches oder imperiales Maßsystem für Eingaben, Anzeigen, Druck und PDF
+- Exakte Strecken- und Rundenlänge anhand der Fahrbahnmittellinie im Streckenmodus
+
+### Geändert
+
+- Maßsystemabhängiges Raster und zoomoptimierte Linealbeschriftung
+- Speichern, Verwerfen oder Abbrechen beim Moduswechsel
+- Fahrerstand und Sperrflächen bleiben beim Bearbeiten innerhalb des Arbeitsbereichs
+
+- Race Line aus v0.5.0 entfernt und Entwicklungsstand archiviert. Bereits gespeicherte Race-Line-Daten bleiben beim Speichern erhalten.
+- Entwicklungsversionsanzeige zentral auf `v0.5.0-dev` umgestellt
+
 ## [0.4.0-beta.2] - 2026-11-10
 
 ### Geändert

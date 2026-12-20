@@ -1,6 +1,6 @@
 # RC Track Designer
 
-RC Track Designer v0.4.0 Beta 2 ist ein maßstabsgetreuer 2D-Layouteditor für RC-Car-Rennstrecken. Die Anwendung verwendet intern Meter; Kurvenradien beziehen sich auf die Mittellinie.
+RC Track Designer v0.5.0-dev ist ein maßstabsgetreuer 2D-Layouteditor für RC-Car-Rennstrecken. Die Anwendung verwendet intern Meter; Kurvenradien beziehen sich auf die Mittellinie.
 
 Neben klassischen Streckenlayouts richtet sich der Editor an Vereine und Fahrer im **Indoor Carpet Racing**, die **Temporary Track Layouts** (temporäre Streckenlayouts) planen. Ein typischer Einsatz sind Teppichstrecken in gemeinsam genutzten Sporthallen von Schulen oder Sportvereinen: Die Strecke wird für Training oder Rennen aufgebaut und anschließend wieder abgebaut.
 
@@ -23,11 +23,19 @@ Neben klassischen Streckenlayouts richtet sich der Editor an Vereine und Fahrer 
 
 - **Streckenmodus (Track Mode):** Hier planst du den Fahrbahnverlauf mit gefüllten Geraden und Kurven sowie einstellbarer Fahrbahnbreite.
 - **Hallenmodus (Carpet Mode):** Hier planst du die Anordnung der Begrenzungen für temporäre Teppichstrecken. Die Begrenzungen werden als durchgehend gelbe, maßstabsgetreue Geometrie auf anthrazitfarbenem Hallenteppich dargestellt; eine gefüllte Fahrbahn wird nicht automatisch erzeugt.
-- Die Moduswahl befindet sich in der Maßleiste. Vor dem Umschalten müssen ungespeicherte Änderungen gespeichert werden; Abbrechen lässt das aktuelle Projekt unverändert. Der gewählte Modus beginnt anschließend mit einem leeren Streckenbereich gleicher Abmessungen.
+- Die Moduswahl befindet sich in der Maßleiste. Bei ungespeicherten Änderungen kannst du speichern, verwerfen oder abbrechen. Nach dem Wechsel beginnt der gewählte Modus mit einem leeren Streckenbereich gleicher Abmessungen.
 - Gerade Begrenzungen verwenden Längen in Metern. Kurven verwenden Mittellinienradius in Metern und Winkel in Grad. Die Begrenzungsbreite wird als 5, 10, 15, 20 oder 25 cm eingegeben; intern werden alle Werte in Meter gespeichert.
 - Begrenzungen dürfen frei stehen, mehrere unabhängige Ketten bilden oder magnetisch verbunden werden. Sie verbinden sich ausschließlich mit anderen Begrenzungen, niemals mit normalen Fahrbahnelementen.
 - Mit einem Rechtsklick auf eine gerade Begrenzung lassen sich zusätzliche Magnetpunkte einfügen; ein Rechtsklick auf einen solchen Punkt entfernt ihn wieder. An jedem Anschluss von Begrenzungen können mehrere Geraden und Kurven zusammentreffen, auch an bereits verbundenen Segmentenden. Verbundene Segmentenden lassen sich direkt als Gelenk ziehen; angrenzende Geraden ändern dabei Länge und Winkel, Kurven ihren Mittellinienradius, während die jeweils gegenüberliegenden Anschlüsse stehen bleiben. Zusatzpunkte lassen sich entlang ihrer Geraden verschieben. Wird die Trägergerade verschoben, bleiben die Verbindungen ebenfalls wie Gelenke erhalten.
 - Auswahl, Mehrfachauswahl, Verschieben, 360°-Drehung, Kopieren, Löschen und Undo/Redo funktionieren in beiden Modi gleich.
+
+### Maßsystem
+
+Unter **Einstellungen** kannst du zwischen Metrisch und Imperial wechseln. Im imperialen System werden Bereichsmaße, Koordinaten, Raster, Streckenlängen und Radien von Fahrbahnelementen in Fuß angezeigt. Fahrbahnbreiten, Barrieren, flächige Planungsobjekte, Startplätze und Maßband verwenden Zoll. Start-/Ziellinie und Zählschleife verwenden für die Länge Fuß und für die Breite Zoll. Projektdateien bleiben metrisch. Druck und PDF verwenden die gewählten Einheiten bei gleicher Geometrie.
+
+### Geometrische Streckenlänge
+
+Im Streckenmodus zeigt die Statusleiste in Metern die Summe der exakten Geraden- und Bogenlängen entlang der Fahrbahnmittellinie. Bei einem einzigen geschlossenen Rundkurs erscheint die Rundenlänge. Im Hallenmodus misst das Maßband weiterhin Breiten und Abstände. Die Race Line wurde aus v0.5.0 entfernt. [Forschungsarchiv](research/race-line/README.md)
 
 ## Installation und Start
 
@@ -137,16 +145,14 @@ Fehlende Einträge fallen automatisch auf Englisch zurück. Dadurch können Übe
 - Hilfslinien können noch nicht gesperrt werden.
 - Wenn beide möglichen Bogenlagen beim automatischen Weiterbauen gleich gut passen, wählt der Editor deterministisch eine davon. Die Kurve kann anschließend gelöst, frei gedreht und über den gewünschten Anschluss neu angedockt werden.
 
-## Roadmap – geplant für v0.5.0
+## Funktionsumfang v0.5.0
 
-> **Geplant, noch nicht implementiert:** Die folgenden Funktionen sind für den
-> nächsten Entwicklungsschritt vorgesehen und können sich anhand des Feedbacks
-> aus dem Betatest noch ändern.
+- Drucken und PDF-Export sowie Maßband
+- Sperrflächen, Start-/Ziellinie, Zählschleife, nummerierte Startplätze und Fahrerstand
+- Automatische Strecken- und Rundenlänge im Streckenmodus
+- Globale Wahl zwischen metrischem und imperialem Maßsystem mit maßsystemabhängigem, zoomoptimiertem Raster und Linealen
 
-- **Start-/Ziellinie:** Eine Start-/Ziellinie auf der Strecke platzieren und anpassen.
-- **Zählschleife / Timing Loop:** Eine separate Markierung für die Transponder-Zählschleife hinzufügen.
-- **Nummerierte Startplätze:** Nummerierte Startpositionen mit einstellbarem Abstand anlegen.
-- **Fahrerstandfläche:** Eine frei positionierbare Fläche mit einstellbaren Abmessungen markieren.
+Fahrerstand und Sperrflächen bleiben beim Bearbeiten innerhalb des Arbeitsbereichs. [Roadmap v0.5.0](docs/ROADMAP_v0.5.0.md)
 
 ## Feedback & Fehlermeldungen
 
@@ -163,7 +169,7 @@ Bitte gib bei Fehlermeldungen möglichst die Programmversion, eine kurze Fehlerb
 
 # RC Track Designer — English
 
-RC Track Designer v0.4.0 Beta 2 is a scale-accurate 2D layout editor for RC car race
+RC Track Designer v0.5.0-dev is a scale-accurate 2D layout editor for RC car race
 tracks. Metres are used internally, and curve radii refer to the track
 centreline.
 
@@ -191,11 +197,19 @@ or a race meeting and dismantled afterwards.
 
 - **Track Mode:** Plan the driving surface using filled straights and curves with adjustable track width.
 - **Carpet Mode:** Plan the barrier arrangement for temporary carpet tracks. It uses an anthracite carpet, a subtle white grid, and solid yellow scale-accurate barriers without generating a filled driving surface.
-- The mode selector is located in the dimensions toolbar. Unsaved changes must be saved before switching; cancelling keeps the current project unchanged. The selected mode then starts with an empty track area of the same dimensions.
+- The mode selector is in the dimensions toolbar. If there are unsaved changes, you can save, discard or cancel. After switching, the selected mode starts with an empty track area of the same dimensions.
 - Straight barrier length and curve centreline radius are entered in metres; curve angles use degrees. Barrier width is selected as 5, 10, 15, 20, or 25 cm and is always stored internally in metres.
 - Barriers may be freestanding, form multiple independent chains, or snap magnetically. They connect only to other barriers, never to normal track elements.
 - Right-click a straight barrier to add another magnet point; right-click that point to remove it. Multiple straights and curves may meet at every barrier connector, including already connected segment endpoints. Connected endpoints can be dragged directly as joints; adjacent straights adjust length and angle, while curves adjust their centreline radius and the opposite connectors remain fixed. Added points can be dragged along their straight. Connections also remain jointed when the host straight is moved.
 - Selection, multi-selection, moving, full 360-degree rotation, copying, deletion, and Undo/Redo work consistently in both modes.
+
+### Unit system
+
+In **Settings**, choose Metric or Imperial. Imperial uses feet for layout dimensions, coordinates, grid spacing, track lengths and road radii. Road widths, barriers, area objects, starting positions and tape measurements use inches. Start/finish and timing lines use feet for length and inches for width. Project files remain metric. Print and PDF use the selected units at the same geometric scale.
+
+### Geometric track length
+
+In Track Mode, the status bar shows the exact total centreline length of the straights and arcs in metres. A single closed circuit displays its lap length. In Carpet Mode, the tape measure remains available for widths and distances. Race Line was removed from v0.5.0. [Research archive](research/race-line/README.md)
 
 ## Installation and startup
 
@@ -318,15 +332,14 @@ incrementally without preventing application startup.
 - Guides cannot yet be locked.
 - If both possible curve orientations are equally suitable during automatic continuation, the editor deterministically chooses one. The curve can then be released, freely rotated and snapped through the desired connector.
 
-## Roadmap – planned for v0.5.0
+## v0.5.0 features
 
-> **Planned, not yet implemented:** The following features are intended for the
-> next development milestone and may change based on feedback from beta testers.
+- Printing, PDF export and tape measure
+- Restricted areas, start/finish line, timing loop, numbered starting positions and drivers' stand
+- Automatic track and lap length in Track Mode
+- Global metric or imperial units with unit-aware, zoom-adaptive grid and rulers
 
-- **Start/Finish Line:** Place and adjust a start/finish line on the track.
-- **Timing Loop:** Add a separate timing transponder loop marker.
-- **Starting Grid:** Create numbered starting positions with adjustable spacing.
-- **Drivers' Stand Area:** Mark a freely positionable area with adjustable dimensions.
+Drivers' stands and restricted areas stay within the work area during editing. [v0.5.0 roadmap](docs/ROADMAP_v0.5.0.md)
 
 ## Feedback & Bug Reports
 
