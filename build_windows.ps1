@@ -1,7 +1,8 @@
-[CmdletBinding()]
+﻿[CmdletBinding()]
 param(
     [string]$Python = ".venv\Scripts\python.exe",
-    [switch]$SkipTests
+    [switch]$SkipTests,
+    [string]$InstallerCompiler
 )
 
 $ErrorActionPreference = "Stop"
@@ -14,9 +15,9 @@ $BuildRoot = Join-Path $ProjectRoot "build\pyinstaller"
 $PytestTemp = Join-Path $ProjectRoot "build\pytest-temp"
 $DistRoot = Join-Path $ProjectRoot "dist"
 $ArtifactRoot = Join-Path $ProjectRoot "artifacts"
-$DistributionName = "RC-Track-Designer_v0.5.0-dev"
+$DistributionName = "RC-Track-Designer_v0.5.0"
 $PortableDirectory = Join-Path $DistRoot $DistributionName
-$ZipPath = Join-Path $ArtifactRoot "RC-Track-Designer_v0.5.0-dev_win64.zip"
+$ZipPath = Join-Path $ArtifactRoot "RC-Track-Designer_v0.5.0_win64.zip"
 
 if (-not (Test-Path -LiteralPath $PythonPath -PathType Leaf)) {
     throw "Python wurde nicht gefunden: $PythonPath"
@@ -28,8 +29,8 @@ if ($PythonBits -ne "64") {
 }
 
 $ApplicationVersion = (& $PythonPath -c "import sys; sys.path.insert(0, 'src'); from rc_track_designer import __version__; print(__version__)" ).Trim()
-if ($ApplicationVersion -ne "0.5.0.dev0") {
-    throw "Die Buildkonfiguration erwartet Anwendungsversion 0.5.0.dev0, gefunden wurde $ApplicationVersion."
+if ($ApplicationVersion -ne "0.5.0") {
+    throw "Die Buildkonfiguration erwartet Anwendungsversion 0.5.0, gefunden wurde $ApplicationVersion."
 }
 
 & $PythonPath -m PyInstaller --version | Out-Null
@@ -67,6 +68,9 @@ Copy-Item -LiteralPath (Join-Path $ProjectRoot "LICENSE.txt") -Destination $Port
 Copy-Item -LiteralPath (Join-Path $ProjectRoot "packaging\START_HERE.txt") -Destination $PortableDirectory
 Copy-Item -LiteralPath (Join-Path $ProjectRoot "README.md") -Destination $PortableDirectory
 Copy-Item -LiteralPath (Join-Path $ProjectRoot "CHANGELOG.md") -Destination $PortableDirectory
+foreach ($Language in @("DE", "EN")) {
+    Copy-Item -LiteralPath (Join-Path $ProjectRoot "packaging\RELEASE_NOTES_v0.5.0_$Language.md") -Destination $PortableDirectory
+}
 
 $RequiredFiles = @(
     "RC-Track-Designer.exe",
@@ -109,3 +113,15 @@ Set-Content -LiteralPath "$ZipPath.sha256" -Encoding ascii -Value "$Hash  $(Spli
 Write-Host "Portable Build: $PortableDirectory"
 Write-Host "ZIP:            $ZipPath"
 Write-Host "SHA256:         $Hash"
+
+if ($InstallerCompiler) {
+    & $InstallerCompiler (Join-Path $ProjectRoot "packaging\rc-track-designer.iss")
+    if ($LASTEXITCODE -ne 0) {
+        throw "Windows-Installer konnte nicht erstellt werden."
+    }
+    $Installer = Join-Path $ArtifactRoot "RC-Track-Designer_v0.5.0_Setup_win64.exe"
+    $InstallerHash = (Get-FileHash -LiteralPath $Installer -Algorithm SHA256).Hash
+    Set-Content -LiteralPath "$Installer.sha256" -Encoding ascii -Value "$InstallerHash  $(Split-Path -Leaf $Installer)"
+    Write-Host "Installer:      $Installer"
+    Write-Host "SHA256:         $InstallerHash"
+}

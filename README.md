@@ -1,6 +1,6 @@
 # RC Track Designer
 
-RC Track Designer v0.5.0-dev ist ein maßstabsgetreuer 2D-Layouteditor für RC-Car-Rennstrecken. Die Anwendung verwendet intern Meter; Kurvenradien beziehen sich auf die Mittellinie.
+RC Track Designer v0.5.0 ist ein maßstabsgetreuer 2D-Layouteditor für RC-Car-Rennstrecken. Die Anwendung verwendet intern Meter; Kurvenradien beziehen sich auf die Mittellinie.
 
 Neben klassischen Streckenlayouts richtet sich der Editor an Vereine und Fahrer im **Indoor Carpet Racing**, die **Temporary Track Layouts** (temporäre Streckenlayouts) planen. Ein typischer Einsatz sind Teppichstrecken in gemeinsam genutzten Sporthallen von Schulen oder Sportvereinen: Die Strecke wird für Training oder Rennen aufgebaut und anschließend wieder abgebaut.
 
@@ -139,7 +139,7 @@ Eine Sprachdatei hat dieses Format:
 
 Fehlende Einträge fallen automatisch auf Englisch zurück. Dadurch können Übersetzungen schrittweise ergänzt werden, ohne den Programmstart zu verhindern.
 
-## Bekannte Einschränkungen in v0.4.0 Beta 2
+## Bekannte Einschränkungen in v0.5.0
 
 - Verbundene Elementgruppen können gemeinsam verschoben, aber noch nicht als Gruppe gedreht werden.
 - Hilfslinien können noch nicht gesperrt werden.
@@ -169,7 +169,7 @@ Bitte gib bei Fehlermeldungen möglichst die Programmversion, eine kurze Fehlerb
 
 # RC Track Designer — English
 
-RC Track Designer v0.5.0-dev is a scale-accurate 2D layout editor for RC car race
+RC Track Designer v0.5.0 is a scale-accurate 2D layout editor for RC car race
 tracks. Metres are used internally, and curve radii refer to the track
 centreline.
 
@@ -326,7 +326,7 @@ A language file has this structure:
 Missing entries fall back to English, so translations can be completed
 incrementally without preventing application startup.
 
-## Known limitations in v0.4.0 Beta 2
+## Known limitations in v0.5.0
 
 - Connected element groups can be moved together, but they cannot yet be rotated as a group.
 - Guides cannot yet be locked.

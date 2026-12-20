@@ -156,7 +156,7 @@ def test_window_branding_and_project_name_are_kept_separate():
     app = QApplication.instance() or QApplication([])
     window = MainWindow()
 
-    assert window.windowTitle() == "RC Track Designer v0.5.0-dev"
+    assert window.windowTitle() == "RC Track Designer v0.5.0"
     assert not window.windowIcon().isNull()
     assert window.canvas.project_name == ""
 
@@ -164,7 +164,7 @@ def test_window_branding_and_project_name_are_kept_separate():
     window.dirty = True
     window._update_title()
 
-    assert window.windowTitle() == "RC Track Designer v0.5.0-dev"
+    assert window.windowTitle() == "RC Track Designer v0.5.0"
     assert window.canvas.project_name == "Herrenhaide2"
     window.dirty = False
     window.close()
@@ -190,7 +190,7 @@ def test_about_dialog_identifies_beta_two(monkeypatch):
 
     window.about()
 
-    assert "RC Track Designer v0.5.0-dev" in captured["text"]
+    assert "RC Track Designer v0.5.0" in captured["text"]
     window.close()
 
 

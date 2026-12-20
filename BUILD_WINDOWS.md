@@ -1,8 +1,22 @@
-# Portablen Windows-Entwicklungsbuild erstellen
+# Windows-Pakete für v0.5.0 bauen
+
+Das Skript erzeugt standardmäßig das portable ZIP. Mit dem separat
+bereitgestellten Inno Setup 6.7.4 wird zusätzlich der Installer für den
+aktuellen Windows-Benutzer erzeugt:
+
+```powershell
+.\build_windows.ps1 -InstallerCompiler "C:\Pfad\zu\ISCC.exe"
+```
+
+Der Installer übernimmt ausschließlich den PyInstaller-Programmordner.
+Seine Ausgabe lautet `artifacts\RC-Track-Designer_v0.5.0_Setup_win64.exe`.
+Für beide Pakete legt das Skript SHA-256-Dateien an. Die portable Beta 2
+kann parallel bestehen bleiben. Beide Versionen verwenden dieselbe
+Qt-Anwendungskennung für Benutzereinstellungen.
 
 Die Windows-Distribution wird mit PyInstaller im One-Folder-Modus erzeugt. Die
 Anwendung und sämtliche Qt-Bibliotheken bleiben dabei in einem gemeinsamen
-portablen Programmordner. Es wird kein Installer erstellt.
+portablen Programmordner, der als Grundlage für beide Pakete dient.
 
 ## Voraussetzungen
 
@@ -25,7 +39,7 @@ Das Skript führt standardmäßig alle Tests aus, leert ausschließlich die
 projektspezifischen PyInstaller-Ausgaben, baut die One-Folder-Distribution,
 prüft die erforderlichen Ressourcen und erzeugt anschließend:
 
-`artifacts\RC-Track-Designer_v0.5.0-dev_win64.zip`
+`artifacts\RC-Track-Designer_v0.5.0_win64.zip`
 
 Zusätzlich wird eine gleichnamige `.sha256`-Datei geschrieben. Für einen rein
 technischen Wiederholungsbuild nach einem bereits erfolgreichen Testlauf kann
@@ -51,9 +65,9 @@ Startanleitung werden zusätzlich gut sichtbar in den Programmordner kopiert.
 
 ## Versionsprüfung
 
-Das Skript bricht ab, wenn die Paketversion nicht exakt `0.5.0.dev0` ist oder
+Das Skript bricht ab, wenn die Paketversion nicht exakt `0.5.0` ist oder
 eine erforderliche Ressource fehlt. Vor der Veröffentlichung müssen die ZIP und
-die zugehörige SHA-256-Datei gemeinsam bereitgestellt werden. Die Beta kann
+die zugehörige SHA-256-Datei gemeinsam bereitgestellt werden. Die Version kann
 parallel zur v0.3.0 Beta entpackt werden, da Ordner- und ZIP-Namen eindeutig
 versioniert sind.
 

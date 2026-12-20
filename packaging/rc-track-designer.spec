@@ -8,7 +8,7 @@ project_root = Path(SPECPATH).parent
 source_root = project_root / "src"
 package_root = source_root / "rc_track_designer"
 entry_point = project_root / "packaging" / "rc_track_designer_entry.py"
-distribution_name = "RC-Track-Designer_v0.5.0-dev"
+distribution_name = "RC-Track-Designer_v0.5.0"
 
 datas = [
     (str(package_root / "locales"), "rc_track_designer/locales"),
@@ -17,6 +17,8 @@ datas = [
     (str(project_root / "packaging" / "START_HERE.txt"), "."),
     (str(project_root / "README.md"), "."),
     (str(project_root / "CHANGELOG.md"), "."),
+    (str(project_root / "packaging" / "RELEASE_NOTES_v0.5.0_DE.md"), "."),
+    (str(project_root / "packaging" / "RELEASE_NOTES_v0.5.0_EN.md"), "."),
 ]
 
 analysis = Analysis(
@@ -46,6 +48,7 @@ exe = EXE(
     upx=True,
     console=False,
     icon=str(package_root / "assets" / "rc_track_designer.ico"),
+    version=str(project_root / "packaging" / "windows-version.txt"),
     disable_windowed_traceback=False,
 )
 

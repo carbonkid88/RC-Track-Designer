@@ -12,7 +12,7 @@ def test_project_roundtrip(tmp_path):
     save_project(project, target)
     assert load_project(target) == project
     data = json.loads(target.read_text(encoding="utf-8"))
-    assert data["app_version"] == "0.5.0-dev"
+    assert data["app_version"] == "0.5.0"
     assert data["format_version"] == 7
     assert data["guides"] == {"x": [3.5, 12.0], "y": [4.5]}
 

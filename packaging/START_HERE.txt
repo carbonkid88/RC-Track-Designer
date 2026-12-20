@@ -1,4 +1,4 @@
-RC Track Designer v0.5.0-dev - Windows 64 Bit
+RC Track Designer v0.5.0 - Windows 64 Bit
 ================================================
 
 SYSTEMVORAUSSETZUNGEN
