@@ -1,9 +1,7 @@
 # RC Track Designer – Roadmap v0.5.0
 
-> **Planungsstand:** Alle in diesem Dokument beschriebenen Funktionen sind für
-> v0.5.0 geplant und noch nicht implementiert. Umfang und technische Umsetzung
-> können sich nach Architekturtests und Rückmeldungen aus der öffentlichen
-> v0.4.0-Beta noch ändern.
+> **Stand:** Funktionsentwicklung abgeschlossen und manuell freigegeben.
+> Die Release-Vorbereitung folgt separat.
 
 ## Zielsetzung
 
@@ -37,11 +35,11 @@ Trefferprüfung.
 - Editorhilfen wie Auswahlrahmen, Griffe und Fangmarkierungen gehören nicht in
   Druck- oder PDF-Ausgaben.
 
-## Geplante Funktionen
+## Funktionsumfang
 
 ### 01 – Drucken und PDF-Export
 
-**Status: geplant, nicht implementiert**
+**Status: implementiert und manuell geprüft.**
 
 Die Ausgabe steht in beiden Bearbeitungsmodi zur Verfügung.
 
@@ -65,7 +63,7 @@ Linien erhalten auf A4 und A3 lesbare Mindestgrößen.
 
 ### 02 – Maßband
 
-**Status: geplant, nicht implementiert**
+**Status: implementiert und manuell geprüft.**
 
 Das Maßband steht in beiden Modi zur Verfügung und ist insbesondere für die
 Planung temporärer Hallenstrecken vorgesehen.
@@ -90,7 +88,7 @@ der Projektdatei gespeichert.
 
 ### 03 – Sperrflächen
 
-**Status: geplant, nicht implementiert**
+**Status: implementiert und manuell geprüft.**
 
 Sperrflächen stehen im Hallenmodus (Carpet Mode) zur Verfügung. Sie werden
 neutral grau und schraffiert dargestellt.
@@ -135,7 +133,7 @@ Für alle Sperrflächen gelten außerdem:
 
 ### 04 – Start-/Ziellinie
 
-**Status: geplant, nicht implementiert**
+**Status: implementiert und manuell geprüft.**
 
 Die Start-/Ziellinie steht in beiden Modi zur Verfügung.
 
@@ -150,7 +148,7 @@ Die Start-/Ziellinie steht in beiden Modi zur Verfügung.
 
 ### 05 – Zählschleife
 
-**Status: geplant, nicht implementiert**
+**Status: implementiert und manuell geprüft.**
 
 Die Zählschleife ist in beiden Modi ein eigenständiges Objekt und bleibt
 semantisch unabhängig von der Start-/Ziellinie.
@@ -165,7 +163,7 @@ semantisch unabhängig von der Start-/Ziellinie.
 
 ### 06 – Startplätze
 
-**Status: geplant, nicht implementiert**
+**Status: implementiert und manuell geprüft.**
 
 Startplätze stehen in beiden Modi zur Verfügung und werden einzeln bearbeitet.
 
@@ -192,7 +190,7 @@ zwingend vorgesehen und kann später ergänzt werden.
 
 ### 07 – Fahrerstand
 
-**Status: geplant, nicht implementiert**
+**Status: implementiert und manuell geprüft.**
 
 Der Fahrerstand steht in beiden Modi zur Verfügung und verwendet möglichst
 dieselbe Rechteck-Geometriegrundlage wie rechteckige Sperrflächen.
@@ -209,68 +207,28 @@ dieselbe Rechteck-Geometriegrundlage wie rechteckige Sperrflächen.
 - Kontextmenü zum Fixieren, Entsperren und Löschen
 - Speicherung und vollständiges Undo/Redo
 
-### 08 – Ideallinie
+### 08 – Race Line
 
-**Status: geplant, nicht implementiert**
+**Status: eingestellt und archiviert.** Die automatische und manuelle Race
+Line gehören nicht zu v0.5.0. [Forschungsarchiv](../research/race-line/README.md)
 
-Die Ideallinie kann in beiden Modi über eine Checkbox ein- und ausgeblendet
-werden. Eine kompakte Längenanzeige und die Validitätsmeldung erscheinen in der
-Statusleiste; zusätzliche Bearbeitungsoptionen werden nur bei Bedarf
-eingeblendet.
+### 09 – Geometrische Streckenlänge
 
-- hellblaue Linie mit dezentem Kontur-Leuchteffekt
-- geometrisch sinnvolle und möglichst flüssige Linie
-- keine Fahrzeugklassen, Maßstabseingaben oder physikalische Rennsimulation
-- nicht als nachweislich schnellste Rennlinie bezeichnen
-- normale Auswahl und Bearbeitung anderer Objekte nicht behindern
-- Linie und erforderliche Eingabedaten speichern
+**Status: implementiert und manuell geprüft.**
 
-#### Streckenmodus (Track Mode)
+Im Streckenmodus zeigt die Statusleiste die Summe der exakten Mittellinienlängen
+in Metern mit zwei Nachkommastellen. Bei genau einem geschlossenen Rundkurs
+erscheint die Rundenlänge. Offene oder getrennte Abschnitte zeigen die Summe
+der verlegten Elemente. Die Anzeige folgt Geometrieänderungen, Laden und
+Undo/Redo. Der Hallenmodus verwendet weiterhin das Maßband für Einzelabstände.
 
-- Fahrbahnkorridor automatisch aus den vorhandenen Streckenelementen ableiten
-- eine eindeutige zusammenhängende Strecke automatisch erkennen
-- bei mehrdeutigem Verlauf keine willkürliche Strecke wählen, sondern eine
-  verständliche Meldung anzeigen
-- bei einer eindeutigen offenen Strecke eine offene Ideallinie zulassen
-- geglättete Linie innerhalb der verfügbaren Fahrbahnbreite berechnen
-- keine manuell gesetzten Führungspunkte
+## Moduswechsel und Arbeitsbereich
 
-#### Hallenmodus (Carpet Mode)
+Bei ungespeicherten Änderungen bietet der Moduswechsel Speichern, Verwerfen oder Abbrechen. Fahrerstand und Sperrflächen werden bei der Bearbeitung anhand ihrer vollständigen Geometrie auf den Arbeitsbereich begrenzt.
 
-- Führungspunkte durch Mausklicks entlang des gewünschten Verlaufs setzen
-- Führungspunkte definieren nur den Verlauf, nicht die endgültige Linie
-- Punkte automatisch zu einer geglätteten Linie verbinden
-- Führungspunkte in einem eigenen Bearbeitungsmodus verschieben, auf der Linie
-  einfügen und löschen
-- eine für offene beziehungsweise geschlossene Linien gültige Mindestpunktzahl
-  einhalten und alle Änderungen in Undo/Redo integrieren
+## Maßsystem
 
-Für geschlossene Rundkurse wird der Übergang vom letzten zum ersten Punkt
-geglättet. Offensichtliche Überschneidungen mit Begrenzungen und Sperrflächen
-sollen möglichst verhindert oder als ungültiger Verlauf gemeldet werden. Die
-konkrete geometrische Glättungsmethode wird erst nach technischer Bewertung der
-vorhandenen Architektur festgelegt. Fahrbahngrenzen und Sperrflächen werden
-geprüft; kann kein gültiger Verlauf erzeugt werden, wird dies gemeldet.
-
-### 09 – Streckenlänge entlang der Ideallinie
-
-**Status: geplant, nicht implementiert**
-
-Die Streckenlänge wird in beiden Modi aus der tatsächlich berechneten und
-geglätteten Ideallinie ermittelt.
-
-- Ausgabe in Metern
-- bei geschlossenem Rundkurs Länge einer vollständigen Runde
-- bei einer offenen Ideallinie darf deren Linienlänge angezeigt werden; sie
-  darf nicht als vollständige Rundenlänge bezeichnet werden
-- keine bloße Summe gerader Abstände zwischen Führungspunkten
-- vollständige Neuberechnung nach abgeschlossenen Geometrieänderungen,
-  Undo/Redo und Laden
-- während einer Drag-Bewegung höchstens eine leichte Vorschau
-- Zoom, Pan, Auswahl und Themewechsel lösen keine Neuberechnung aus
-- bei ungültigem oder mehrdeutigem Verlauf keine irreführende Zahl anzeigen
-- deutsche Ausgabe: **„Streckenlänge entlang der Ideallinie: 257,34 m“**
-- englische Ausgabe: **„Track length along racing line: 257.34 m“**
+Die globale Einstellung Metrisch oder Imperial wirkt auf Eingabe, Anzeige, Druck und PDF. Feldbezogen werden Fuß oder Zoll verwendet. Geometrie, Undo/Redo und Projektdateien bleiben intern metrisch. Raster und Lineale richten sich nach dem gewählten Maßsystem und der Zoomstufe.
 
 ## Vorgeschlagene Architektur
 
@@ -297,21 +255,11 @@ einzige Klasse mit vielen ungenutzten Feldern.
 Messungen gehören nicht zum Planungsobjekt-Modell und nicht zum Projektformat.
 Sie bleiben temporärer Zustand des Maßbandwerkzeugs.
 
-### Projektformat 6
+### Projektformat 7
 
-Für v0.5.0 ist eine neue Projektformatversion 6 vorgesehen.
-
-- bestehende Felder und `TrackElement`-Daten unverändert weiterführen
-- zusätzliche, klar getrennte Sammlung für Planungsobjekte
-- separate Daten für Ideallinie und manuelle Indoor-Führungspunkte
-- abgeleitete Werte wie Streckenlänge nach Möglichkeit neu berechnen, statt sie
-  als alleinige Wahrheit zu speichern
-- Formate 1 bis 5 weiterhin mit leeren neuen Sammlungen laden
-- keine automatische Umwandlung alter Streckenelemente in Planungsobjekte
-- unbekannte oder ungültige neue Objektdaten mit klarer Fehlermeldung behandeln
-
-Die genaue JSON-Struktur wird vor der Implementierung durch Roundtrip- und
-Rückwärtskompatibilitätstests festgelegt.
+Formate 1 bis 7 bleiben ladbar. Bereits gespeicherte Race-Line-JSON-Daten
+werden beim Speichern als unveränderter Nutzdatenwert weitergegeben.
+Die Streckenlänge wird aus der gespeicherten Geometrie neu berechnet.
 
 ### Geometrie- und Snap-Dienste
 
@@ -322,11 +270,11 @@ herausgelöst werden:
 - Abstand Punkt–Kontur und Punkt–Segment
 - transformierte Rechteck-, Kreis-, Polygon- und U-Geometrie
 - Objektgrenzen und Drehmittelpunkte
-- Glättung und Längenbestimmung von Linienzügen
+- exakte Mittellinienlänge von Geraden und Kreisbögen
 - Kollision beziehungsweise Schnitt mit Begrenzungen und Sperrflächen
 
-Diese Dienste werden vom Maßband, vom Hit-Testing, von Bearbeitungsgriffen und
-später von der Ideallinienprüfung gemeinsam verwendet.
+Maßband, Hit-Testing und Bearbeitungsgriffe teilen sich die Geometriehilfen
+für Punkte und Konturen.
 
 ### Rendering
 
@@ -335,7 +283,6 @@ Die Darstellung wird in getrennte Ebenen beziehungsweise Renderer aufgeteilt:
 1. Streckenbereich, Raster, Lineale und Hilfslinien
 2. Fahrbahnelemente oder Begrenzungen
 3. Planungsobjekte
-4. Ideallinie
 5. temporäre Werkzeuge und Editorhilfen
 
 Renderer sollen einen Ausgabekontext erhalten, der Bildschirm, Druck oder PDF
@@ -367,7 +314,7 @@ rückgängig machen. Während einer Ziehbewegung soll nur ein logisch
 zusammengehöriger Undo-Schritt entstehen.
 
 Vor der Implementierung wird geprüft, ob das bestehende Speichern kompletter
-Projektzustände für größere Polygon- und Idealliniendaten ausreichend bleibt
+Projektzustände für größere Polygondaten ausreichend bleibt
 oder gezielte Befehle für Planungsobjekte sinnvoller sind.
 
 ## Entwicklungsreihenfolge und Feature-Branches
@@ -407,23 +354,13 @@ als auch technische Abhängigkeiten.
    - einzelne U-förmige Startplätze
    - lückenlose Nummerierung und Drehung
 
-9. **`feature/0.5-racing-line`**
-   - automatische Classic- und geführte Indoor-Ideallinie
-   - Glättung, Validierung und Speicherung
+9. **`feature/0.5-race-line`**
+   - analytische Mittellinienlänge und Projektkompatibilität
 
-10. **`feature/0.5-racing-line-length`**
-    - Bogenlänge der tatsächlich geglätteten Ideallinie
-    - Neuberechnung und lokalisierte Anzeige
-
-11. **`chore/0.5-integration-docs-build`**
+10. **`chore/0.5-integration-docs-build`**
     - übergreifende Übersetzungs-, Dokumentations- und Buildintegration
     - Versionsumstellung erst im freigegebenen Releaseprozess
 
-Obwohl neun Funktionen geplant sind, werden Sperrflächen und Fahrerstand sowie
-Ideallinie und Streckenlänge bewusst getrennt entwickelt. Dadurch bleiben
-fachliche Änderungen überprüfbar, während gemeinsame Grundlagen zuerst
-integriert werden. Jeder Feature-Branch wird vom jeweils aktuellen `develop`
-erstellt und nach Tests wieder dorthin integriert.
 
 ## Teststrategie
 
@@ -439,7 +376,7 @@ Für jedes Funktionspaket sind automatisierte Tests vorzusehen:
 - Druckrenderer ohne Editorhilfen
 - Snap-Punkte des Maßbands
 - lückenlose Startplatznummerierung
-- Glättung, Validität und Längenberechnung der Ideallinie
+- exakte Strecken- und Rundenlänge sowie Erhalt alter Projektdaten
 
 Zusätzlich bleiben sämtliche bestehenden Tests für Streckenmodus (Track Mode)
 und Hallenmodus (Carpet Mode) verpflichtend grün.
@@ -470,27 +407,11 @@ entschieden:
    geschlossen.
 8. **Fahrerstand:** Die Standardgröße beträgt 4,00 × 1,00 m. Die Fläche wird
    halbtransparent blaugrau mit mittiger Beschriftung dargestellt.
-9. **Classic-Ideallinie:** Eine eindeutige zusammenhängende Strecke wird
-   automatisch erkannt. Mehrdeutige Verläufe erzeugen eine verständliche
-   Meldung. Eine eindeutige offene Strecke darf eine offene Linie erhalten.
-10. **Glättung und Gültigkeit:** Die geeignete geometrische Glättungsmethode wird
-    anhand der vorhandenen Architektur technisch bewertet und nicht vorab auf
-    einen bestimmten Spline-Typ festgelegt. Fahrbahngrenzen und Sperrflächen
-    werden geprüft; ungültige Verläufe werden gemeldet.
-11. **Indoor-Führungspunkte:** Sie werden in einem eigenen Bearbeitungsmodus
-    verschoben, auf der Linie eingefügt und gelöscht. Mindestpunktzahl und
-    Undo/Redo sind dabei einzuhalten.
-12. **Neuberechnung:** Die vollständige Berechnung erfolgt nach abgeschlossenen
-    Geometrieänderungen, Undo/Redo und Laden. Während Drag ist höchstens eine
-    leichte Vorschau vorgesehen. Zoom, Pan, Auswahl und Themewechsel lösen
-    keine Neuberechnung aus.
-13. **Bedienoberfläche:** Eine Checkbox schaltet die Ideallinie. Kompakte
-    Längenanzeige und Validitätsmeldung stehen in der Statusleiste; zusätzliche
-    Bearbeitungsoptionen werden nur bei Bedarf eingeblendet.
-
-Für offene Ideallinien darf eine Linienlänge angezeigt werden. Diese Ausgabe
-darf jedoch weder sprachlich noch fachlich als vollständige Rundenlänge
-bezeichnet werden.
+9. **Race Line:** Automatische und manuelle Erstellung sind archiviert.
+10. **Längengrundlage:** Exakte geometrische Mittellinie.
+11. **Hallenmodus:** Das Maßband misst einzelne Abstände.
+12. **Neuberechnung:** Nach Geometrieänderungen, Undo/Redo und Laden.
+13. **Bedienoberfläche:** Lokalisierte Anzeige in der Statusleiste des Streckenmodus.
 
 ## Noch offene Implementierungsdetails
 
@@ -506,17 +427,3 @@ vorhandenen Architektur entschieden:
   Mindestpunktzahl
 - genaue visuelle Kennzeichnung ausgewählter, aber fixierter Objekte
 - Darstellung und Bedienung der nur bei Bedarf eingeblendeten Zusatzoptionen
-- Auswahl der mathematischen Glättungsmethode nach Vergleich mit der
-  vorhandenen Geometrie- und Verbindungsarchitektur
-- Kriterien und Toleranzen für gültige Fahrbahnkorridore sowie Kollisionen mit
-  Sperrflächen
-- Mindestpunktzahlen für offene und geschlossene Indoor-Ideallinien
-- Umfang und Aktualisierungsrate einer leichten Vorschau während Drag
-- Verhalten bei getrennten, verzweigten oder anderweitig mehrdeutigen
-  Streckenketten über die festgelegte Fehlermeldung hinaus
-- genaue Beschriftung einer offenen Linienlänge in deutscher und englischer
-  Sprache
-
-Diese Details dürfen nicht durch unbegründete Annahmen festgeschrieben werden.
-Jede Entscheidung wird im zuständigen Feature-Branch dokumentiert und durch
-geeignete Tests abgesichert.

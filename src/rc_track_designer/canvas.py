@@ -3,13 +3,14 @@
 from __future__ import annotations
 
 from copy import deepcopy
-from math import atan2, cos, degrees, hypot, radians, sin
+from math import atan2, ceil, cos, degrees, floor, hypot, radians, sin
 from uuid import uuid4
 
 from PySide6.QtCore import QPoint, QPointF, QRect, QRectF, Qt, Signal
 from PySide6.QtGui import QColor, QContextMenuEvent, QFocusEvent, QKeyEvent, QMouseEvent, QPainter, QPainterPath, QPen, QUndoStack, QWheelEvent
 from PySide6.QtWidgets import QMenu, QRubberBand, QWidget
 
+from .units import convert, dimension, display_unit
 from .commands import ProjectStateCommand
 from .closure import ClosureProposal, propose_closure
 from .model import (
@@ -41,6 +42,7 @@ class TrackCanvas(QWidget):
     def __init__(self, parent=None) -> None:
         super().__init__(parent)
         self.project = TrackProject()
+        self.unit_system = "metric"
         self.project_name = ""
         self.scale = 25.0
         self.pan = QPointF(35.0, 35.0)
@@ -262,15 +264,23 @@ class TrackCanvas(QWidget):
         elif self.measurement.end is None:
             self.measurement.end = point
             self.measurement.preview = None
-            self.status_message.emit(self._tr(
-                "Measured distance: {distance} m",
-                distance=self._format_measurement(self.measurement.distance or 0.0),
-            ))
+            self.update_measurement_status()
         self.update()
 
+    def update_measurement_status(self) -> None:
+        distance = self.measurement.distance
+        if distance is not None:
+            self.status_message.emit(self._tr(
+                "Measured distance: {distance}",
+                distance=self._format_measurement(distance),
+            ))
+
     def _format_measurement(self, distance: float) -> str:
-        text = f"{distance:.2f}"
-        return text.replace(".", ",") if self._language == "de" else text
+        return self._dimension(distance, "in")
+
+    def _dimension(self, value: float, imperial: str = "ft", *, compact=False) -> str:
+        return dimension(value, self.unit_system, imperial,
+                         language=self._language, compact=compact)
 
     def _draw_measurement(self, painter: QPainter) -> None:
         if not self.measurement.active:
@@ -293,7 +303,7 @@ class TrackCanvas(QWidget):
             painter.drawEllipse(end, 4, 4)
             distance = hypot(target.x - self.measurement.start.x,
                              target.y - self.measurement.start.y)
-            label_text = f"{self._format_measurement(distance)} m"
+            label_text = self._format_measurement(distance)
             font = painter.font()
             font.setPixelSize(13)
             font.setBold(True)
@@ -737,6 +747,8 @@ class TrackCanvas(QWidget):
                 self._update_attached_boundaries(item)
             if not item.fits_hall(self.project.hall_length, self.project.hall_width):
                 self._restore_without_signal(before, before_selection, None)
+                self.selection_changed.emit(self.selected_planning)
+                self.update()
                 self.status_message.emit(self._tr("The object would extend beyond the track area."))
                 return
             if (item.kind.startswith("restricted_")
@@ -775,8 +787,9 @@ class TrackCanvas(QWidget):
             self._restore_without_signal(before, before_selection, before_connector)
             self.selection_changed.emit(self.selected); self.update()
             self.status_message.emit(self._tr(
-                "The centerline radius must be at least {radius:.2f} m for this track width.",
-                radius=required_radius,
+                "The centerline radius must be at least {radius} for this track width.",
+                radius=self._dimension(required_radius,
+                                       "in" if self.project.editor_mode == "indoor" else "ft"),
             ))
             return
         if "heading_deg" in values:
@@ -1737,6 +1750,7 @@ class TrackCanvas(QWidget):
 
     @staticmethod
     def _snap_guide(value: float) -> float:
+        # Guide placement has its own fixed metric step, independent of zoom.
         return round(value * 2) / 2
 
     def _guide_at(self, pos: QPointF) -> tuple[str, int, float] | None:
@@ -1764,46 +1778,99 @@ class TrackCanvas(QWidget):
         self.setCursor(Qt.CursorShape.SizeHorCursor if axis == "x" else Qt.CursorShape.SizeVerCursor)
         self.update()
 
+    def _grid_step(self) -> float:
+        unit = display_unit(self.unit_system)
+        for step in (0.25, 0.5, 1, 2, 5, 10, 20, 50, 100, 200, 500, 1000):
+            if convert(step, unit, "m") * self.scale >= 12:
+                return step
+        return 2000
+
+    def _ruler_number(self, value: float) -> str:
+        # All subdivisions are multiples of a quarter of the active unit.
+        text = f"{value:.2f}".rstrip("0").rstrip(".")
+        return text.replace(".", ",") if self._language == "de" else text
+
+    def _ruler_rects(self, area: QRectF, metrics):
+        unit = display_unit(self.unit_system)
+        end = convert(self.project.hall_width, "m", unit)
+        digits = len(str(int(end)))
+        # Reserve space for any tick up to the end value, including fractions.
+        decimals = 2 if self._grid_step() == 0.25 else 1 if self._grid_step() == 0.5 else 0
+        digit_width = max(metrics.horizontalAdvance(str(digit)) for digit in range(10))
+        number_width = (digits + decimals) * digit_width
+        if decimals:
+            number_width += metrics.horizontalAdvance(self._ruler_number(.5)[1])
+        width = max(self._ruler_size, number_width + 16)
+        height = max(self._ruler_size, metrics.height() + 14)
+        return (QRectF(area.left(), area.top() - height, area.width(), height),
+                QRectF(area.left() - width, area.top(), width, area.height()))
+
+    def _axis_marks(self, bar, origin, increment, total, grid, metrics, horizontal):
+        """Return visible ticks and measured, non-overlapping label rectangles."""
+        step_pixels = abs(increment) * grid
+        start = bar.left() if horizontal else bar.top()
+        end = bar.right() if horizontal else bar.bottom()
+        if end <= start:
+            return []
+        limits = sorted(((start-origin)/increment, (end-origin)/increment))
+        first = max(0, ceil(limits[0]/grid - 1e-9))
+        last = min(floor(total/grid + 1e-9), floor(limits[1]/grid + 1e-9))
+        if last < first:
+            return []
+        # Measure the actual candidate strings. Label intervals are integer
+        # multiples of the displayed grid, and vary independently on each axis.
+        indices = range(first, last + 1)
+        extent = (max(metrics.horizontalAdvance(self._ruler_number(i * grid))
+                      for i in indices) if horizontal else metrics.height())
+        stride = max(1, ceil((extent + 9) / step_pixels))
+        marks = []
+        previous_end = start - 4
+        for i in indices if increment > 0 else reversed(indices):
+            position = origin + i * grid * increment
+            text = self._ruler_number(i * grid)
+            size = metrics.horizontalAdvance(text) + 2 if horizontal else metrics.height()
+            low = max(start + 2, min(position - size/2, end - size - 2))
+            label = None
+            if (i % stride == 0 and low >= previous_end + 4
+                    and (horizontal or bar.width() - 10 >= metrics.horizontalAdvance(text) + 2)
+                    and low + size <= end - 2):
+                previous_end = low + size
+                label = (QRectF(low, bar.top(), size, bar.height() - 9)
+                         if horizontal else QRectF(bar.left(), low, bar.width() - 10, size))
+            marks.append((position, text, label))
+        return marks
+
     def _draw_rulers(self, painter: QPainter, area: QRectF, grid: float) -> None:
-        ruler = self._ruler_size
-        ruler_color = QColor(self._colors["canvas"])
-        text_color = QColor(self._colors["text"])
-        border_color = QColor("#111111")
-        top = QRectF(area.left(), area.top() - ruler, area.width(), ruler)
-        left = QRectF(area.left() - ruler, area.top(), ruler, area.height())
-        painter.fillRect(top, ruler_color); painter.fillRect(left, ruler_color)
-        painter.setPen(QPen(border_color, 1)); painter.drawRect(top); painter.drawRect(left)
-        label_step = 1 if self.scale >= 38 else 2 if self.scale >= 18 else 5 if self.scale >= 8 else 10
-        painter.setPen(text_color)
-        x = 0.0
-        while x <= self.project.hall_length + 1e-9:
-            sx = self.world_to_screen(Point(x, 0)).x()
-            painter.drawLine(QPointF(sx, area.top() - 6), QPointF(sx, area.top()))
-            if abs((x / label_step) - round(x / label_step)) < 1e-9:
-                if abs(x) < 1e-9:
-                    label_rect = QRectF(sx + 2, top.top(), 38, ruler - 7)
-                    alignment = Qt.AlignmentFlag.AlignLeft | Qt.AlignmentFlag.AlignVCenter
-                elif abs(x - self.project.hall_length) < 1e-9:
-                    label_rect = QRectF(sx - 40, top.top(), 38, ruler - 7)
-                    alignment = Qt.AlignmentFlag.AlignRight | Qt.AlignmentFlag.AlignVCenter
+        metrics = painter.fontMetrics()
+        top, left = self._ruler_rects(area, metrics)
+        corner = QRectF(left.left(), top.top(), left.width(), top.height())
+        for rect in (top, left, corner):
+            painter.fillRect(rect, QColor(self._colors["canvas"]))
+            painter.setPen(QPen(QColor("#111111"), 1))
+            painter.drawRect(rect)
+        color = QColor(self._colors["text"])
+        painter.setPen(color)
+        unit = display_unit(self.unit_system)
+        painter.drawText(corner, Qt.AlignmentFlag.AlignCenter, unit)
+        spacing = convert(1, unit, "m") * self.scale
+        viewport = QRectF(self.rect())
+        for horizontal, bar, origin, increment, total in (
+            (True, top, area.left(), spacing, self.project.hall_length),
+            (False, left, area.bottom(), -spacing, self.project.hall_width),
+        ):
+            visible = bar.intersected(viewport)
+            for position, text, label in self._axis_marks(
+                visible, origin, increment, convert(total, "m", unit), grid, metrics, horizontal
+            ):
+                tick = 8 if label is not None else 4
+                if horizontal:
+                    painter.drawLine(QPointF(position, area.top() - tick), QPointF(position, area.top()))
                 else:
-                    label_rect = QRectF(sx - 20, top.top(), 40, ruler - 7)
-                    alignment = Qt.AlignmentFlag.AlignHCenter | Qt.AlignmentFlag.AlignVCenter
-                painter.drawText(label_rect, alignment, f"{x:g}")
-            x += grid
-        y = 0.0
-        while y <= self.project.hall_width + 1e-9:
-            sy = self.world_to_screen(Point(0, y)).y()
-            painter.drawLine(QPointF(area.left() - 6, sy), QPointF(area.left(), sy))
-            # The upper value would collide with the X-axis zero at the shared
-            # ruler corner. The area size above the ruler already provides it.
-            if (abs(y - self.project.hall_width) > 1e-9
-                    and abs((y / label_step) - round(y / label_step)) < 1e-9):
-                label_top = sy - 18 if abs(y) < 1e-9 else sy - 9
-                painter.drawText(QRectF(left.left(), label_top, ruler - 7, 18),
-                                 Qt.AlignmentFlag.AlignRight | Qt.AlignmentFlag.AlignVCenter,
-                                 f"{y:g}")
-            y += grid
+                    painter.drawLine(QPointF(area.left() - tick, position), QPointF(area.left(), position))
+                if label is not None:
+                    alignment = (Qt.AlignmentFlag.AlignCenter if horizontal else
+                                 Qt.AlignmentFlag.AlignRight | Qt.AlignmentFlag.AlignVCenter)
+                    painter.drawText(label, alignment, text)
 
     def _draw_guides(self, painter: QPainter, area: QRectF) -> None:
         painter.save(); painter.setClipRect(area)
@@ -1829,8 +1896,9 @@ class TrackCanvas(QWidget):
         painter.restore()
 
     def _draw_area_caption(self, painter: QPainter, grid: float) -> None:
-        text = (f"{self._tr('Track area')}  {self.project.hall_length:g} m × "
-                f"{self.project.hall_width:g} m  |  {self._tr('Grid {grid} m', grid=grid)}")
+        grid_label = self._tr("Grid {grid}", grid=f"{self._ruler_number(grid)} {display_unit(self.unit_system)}")
+        text = (f"{self._tr('Track area')}  {self._dimension(self.project.hall_length, compact=True)}"
+                f" × {self._dimension(self.project.hall_width, compact=True)}  |  {grid_label}")
         if self.project_name:
             text += f"  |  {self.project_name}"
         width = self.fontMetrics().horizontalAdvance(text) + 14
@@ -1853,21 +1921,23 @@ class TrackCanvas(QWidget):
         painter.fillRect(hall, QColor("#34383E" if indoor else self._colors["hall"]))
         painter.save()
         painter.setClipRect(hall)
-        grid = 1 if self.scale >= 12 else 5
+        grid = self._grid_step()
+        grid_metres = convert(grid, display_unit(self.unit_system), "m")
         grid_color = QColor("#FFFFFF" if indoor else self._colors["grid"])
         if indoor:
             grid_color.setAlpha(48)
         painter.setPen(QPen(grid_color, 1))
-        x = 0
-        while x <= self.project.hall_length:
-            sx = self.world_to_screen(Point(x, 0)).x()
-            painter.drawLine(QPointF(sx, hall.top()), QPointF(sx, hall.bottom()))
-            x += grid
-        y = 0
-        while y <= self.project.hall_width:
-            sy = self.world_to_screen(Point(0, y)).y()
-            painter.drawLine(QPointF(hall.left(), sy), QPointF(hall.right(), sy))
-            y += grid
+        clip = hall.intersected(QRectF(self.rect()))
+        if not clip.isEmpty():
+            step_pixels = grid_metres * self.scale
+            for i in range(ceil((clip.left() - hall.left()) / step_pixels),
+                           floor((clip.right() - hall.left()) / step_pixels) + 1):
+                sx = self.world_to_screen(Point(i * grid_metres, 0)).x()
+                painter.drawLine(QPointF(sx, clip.top()), QPointF(sx, clip.bottom()))
+            for i in range(ceil((hall.bottom() - clip.bottom()) / step_pixels),
+                           floor((hall.bottom() - clip.top()) / step_pixels) + 1):
+                sy = self.world_to_screen(Point(0, i * grid_metres)).y()
+                painter.drawLine(QPointF(clip.left(), sy), QPointF(clip.right(), sy))
         # Draw the same filled contours that are used for hit testing and
         # collision detection. This avoids wide-pen artifacts on tight curves.
         for element in self.project.elements:
@@ -2132,7 +2202,8 @@ class TrackCanvas(QWidget):
                 measured_length = hypot(dx, dy)
                 if measured_length < 0.05:
                     self.status_message.emit(self._tr(
-                        "The marker must be at least 0.05 m long."
+                        "The marker must be at least {length} long.",
+                        length=self._dimension(0.05, "in")
                     ))
                     return
                 before = deepcopy(self.project)
@@ -2222,8 +2293,7 @@ class TrackCanvas(QWidget):
             if existing_guide:
                 self._start_guide_drag(existing_guide[0], existing_guide[2], existing_guide)
                 return
-        top_ruler = QRectF(hall.left(), hall.top() - self._ruler_size, hall.width(), self._ruler_size)
-        left_ruler = QRectF(hall.left() - self._ruler_size, hall.top(), self._ruler_size, hall.height())
+        top_ruler, left_ruler = self._ruler_rects(hall, self.fontMetrics())
         if top_ruler.contains(position):
             value = min(self.project.hall_length, max(0.0, self._snap_guide(self.screen_to_world(position).x)))
             self._start_guide_drag("x", value)
@@ -2683,6 +2753,16 @@ class TrackCanvas(QWidget):
                 target_center = Point(
                     pointer.x + offset.x, pointer.y + offset.y,
                 )
+                if (self.selected_planning.kind == "drivers_stand"
+                        or self.selected_planning.kind.startswith("restricted_")):
+                    target_center = self.selected_planning.clamped_center(
+                        target_center, self.project.hall_length, self.project.hall_width
+                    )
+                    if target_center is None:
+                        self.status_message.emit(self._tr(
+                            "The object would extend beyond the track area."
+                        ))
+                        return
                 attachments = self._attachments_for_area(self.selected_planning)
                 attached_originals = {
                     attachment.connector.element_id: deepcopy(
@@ -2763,7 +2843,7 @@ class TrackCanvas(QWidget):
             else:
                 self._guide_drag_value = min(self.project.hall_width, max(0.0, self._snap_guide(world.y)))
             self.status_message.emit(self._tr(
-                "Guide: {value} m", value=f"{self._guide_drag_value:g}"
+                "Guide: {value}", value=self._dimension(self._guide_drag_value, compact=True)
             ))
             self.update()
         elif self._selecting_rect:
@@ -2902,7 +2982,7 @@ class TrackCanvas(QWidget):
             self.update()
         else:
             w = self.screen_to_world(event.position())
-            self.status_message.emit(f"x {w.x:.2f} m · y {w.y:.2f} m")
+            self.status_message.emit(f"x {self._dimension(w.x)} · y {self._dimension(w.y)}")
 
     def mouseReleaseEvent(self, event: QMouseEvent) -> None:  # noqa: N802
         self._panning = False
@@ -2911,8 +2991,10 @@ class TrackCanvas(QWidget):
             self._restricted_circle_resize = False
             self._restricted_circle_before = None
             if before is not None and self.project != before:
-                if (self.selected_planning.fits_hall(self.project.hall_length,
-                                                     self.project.hall_width)
+                fits = self.selected_planning.fits_hall(
+                    self.project.hall_length, self.project.hall_width
+                )
+                if (fits
                         and not self._restricted_area_crosses_boundaries(
                             self.selected_planning)):
                     self._commit_change(self._tr("Resize restricted area"), before,
@@ -2920,6 +3002,12 @@ class TrackCanvas(QWidget):
                 else:
                     self._restore_without_signal(before,
                         (f"planning:{self.selected_planning.id}", ()), None)
+                    self.selection_changed.emit(self.selected_planning)
+                    self.status_message.emit(self._tr(
+                        "The object would extend beyond the track area."
+                        if not fits else "Restricted areas cannot overlap track boundaries."
+                    ))
+                    self.update()
             return
         if self._restricted_vertex_index is not None and self.selected_planning:
             before = self._restricted_vertex_before

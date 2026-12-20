@@ -5,12 +5,13 @@ from __future__ import annotations
 import json
 from pathlib import Path
 
+from . import __project_version__
 from .model import (
     ConnectorRef, PlanningObject, RestrictedAttachment, TrackConnection,
     TrackElement, TrackProject,
 )
 
-FORMAT_VERSION = 6
+FORMAT_VERSION = 7
 
 
 def _load_valid_connections(elements: list[TrackElement], raw_connections: list[dict]) -> list[TrackConnection]:
@@ -50,7 +51,7 @@ def _load_valid_connections(elements: list[TrackElement], raw_connections: list[
 def save_project(project: TrackProject, path: str | Path) -> None:
     data = {
         "format": "rc-track-designer", "format_version": FORMAT_VERSION,
-        "app_version": "0.4.0-beta.2",
+        "app_version": __project_version__,
         "editor_mode": project.editor_mode,
         "hall": {"length": project.hall_length, "width": project.hall_width},
         "elements": [element.to_dict() for element in project.elements],
@@ -59,6 +60,7 @@ def save_project(project: TrackProject, path: str | Path) -> None:
         "planning_objects": [item.to_dict() for item in project.planning_objects],
         "restricted_attachments": [item.to_dict()
                                    for item in project.restricted_attachments],
+        "race_line": project.legacy_race_line,
     }
     Path(path).write_text(json.dumps(data, indent=2, ensure_ascii=False) + "\n", encoding="utf-8")
 
@@ -66,7 +68,7 @@ def save_project(project: TrackProject, path: str | Path) -> None:
 def load_project(path: str | Path) -> TrackProject:
     data = json.loads(Path(path).read_text(encoding="utf-8"))
     version = data.get("format_version")
-    if data.get("format") != "rc-track-designer" or version not in {1, 2, 3, 4, 5, FORMAT_VERSION}:
+    if data.get("format") != "rc-track-designer" or version not in {1, 2, 3, 4, 5, 6, FORMAT_VERSION}:
         raise ValueError("Nicht unterstütztes Projektformat")
     hall = data["hall"]
     guides = data.get("guides", {})
@@ -98,4 +100,5 @@ def load_project(path: str | Path) -> TrackProject:
         str(data.get("editor_mode", "normal")),
         planning_objects,
         restricted_attachments,
+        legacy_race_line=data.get("race_line"),
     )

@@ -28,6 +28,7 @@ from PySide6.QtWidgets import (
     QWidget,
 )
 
+from .units import dimension
 from .model import Point, TrackProject
 from .planning import draw_planning_object
 from .rendering import (
@@ -92,6 +93,8 @@ def render_project(
     title: str = "",
     tr=lambda source, **values: source.format(**values),
     dpi: float = 96.0,
+    unit_system: str = "metric",
+    language: str = "en",
 ) -> RenderMetrics:
     """Render a project as clean vector artwork into ``target_rect``.
 
@@ -112,9 +115,9 @@ def render_project(
     if options.show_dimensions:
         header_lines.append(
             tr(
-                "Track area: {length:g} m × {width:g} m",
-                length=project.hall_length,
-                width=project.hall_width,
+                "Track area: {length} × {width}",
+                length=dimension(project.hall_length, unit_system, language=language, compact=True),
+                width=dimension(project.hall_width, unit_system, language=language, compact=True),
             )
         )
     header_height = (
@@ -312,6 +315,8 @@ def render_project_to_printer(
     *,
     title: str = "",
     tr=lambda source, **values: source.format(**values),
+    unit_system: str = "metric",
+    language: str = "en",
 ) -> RenderMetrics:
     configure_printer(printer, options)
     painter = QPainter()
@@ -327,6 +332,8 @@ def render_project_to_printer(
             title=title,
             tr=tr,
             dpi=float(printer.resolution()),
+            unit_system=unit_system,
+            language=language,
         )
     finally:
         painter.end()
@@ -420,6 +427,9 @@ class LayoutPrintPreviewDialog(QDialog):
         title: str,
         tr,
         parent=None,
+        *,
+        unit_system="metric",
+        language="en",
     ) -> None:
         super().__init__(parent)
         self.setWindowTitle(tr("Print preview"))
@@ -428,6 +438,8 @@ class LayoutPrintPreviewDialog(QDialog):
         self._options = replace(options)
         self._title = title
         self._tr = tr
+        self._unit_system = unit_system
+        self._language = language
         self.printer = QPrinter(QPrinter.PrinterMode.HighResolution)
         configure_printer(self.printer, self._options)
 
@@ -466,6 +478,8 @@ class LayoutPrintPreviewDialog(QDialog):
                 self._options,
                 title=self._title,
                 tr=self._tr,
+                unit_system=self._unit_system,
+                language=self._language,
             )
         except (OSError, ValueError) as error:
             QMessageBox.critical(

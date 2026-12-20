@@ -1,4 +1,4 @@
-# Portable Windows-Beta bauen
+# Portablen Windows-Entwicklungsbuild erstellen
 
 Die Windows-Distribution wird mit PyInstaller im One-Folder-Modus erzeugt. Die
 Anwendung und sämtliche Qt-Bibliotheken bleiben dabei in einem gemeinsamen
@@ -25,7 +25,7 @@ Das Skript führt standardmäßig alle Tests aus, leert ausschließlich die
 projektspezifischen PyInstaller-Ausgaben, baut die One-Folder-Distribution,
 prüft die erforderlichen Ressourcen und erzeugt anschließend:
 
-`artifacts\RC-Track-Designer_v0.4.0-beta2_win64.zip`
+`artifacts\RC-Track-Designer_v0.5.0-dev_win64.zip`
 
 Zusätzlich wird eine gleichnamige `.sha256`-Datei geschrieben. Für einen rein
 technischen Wiederholungsbuild nach einem bereits erfolgreichen Testlauf kann
@@ -44,14 +44,14 @@ verarbeitet wird.
 - `LICENSE.txt`
 - `START_HERE.txt`
 - deutsche und englische Bedienungsinformationen in `README.md`
-- zweisprachige `RELEASE_NOTES_v0.4.0-beta2.md`
+- `CHANGELOG.md`
 
 PyInstaller legt Laufzeitdateien im Unterordner `_internal` ab. Lizenz und
 Startanleitung werden zusätzlich gut sichtbar in den Programmordner kopiert.
 
 ## Versionsprüfung
 
-Das Skript bricht ab, wenn die Anwendungsversion nicht exakt `0.4.0` ist oder
+Das Skript bricht ab, wenn die Paketversion nicht exakt `0.5.0.dev0` ist oder
 eine erforderliche Ressource fehlt. Vor der Veröffentlichung müssen die ZIP und
 die zugehörige SHA-256-Datei gemeinsam bereitgestellt werden. Die Beta kann
 parallel zur v0.3.0 Beta entpackt werden, da Ordner- und ZIP-Namen eindeutig
@@ -67,7 +67,7 @@ gewählten Ort gespeichert.
 
 ## Externe Verifikation
 
-Vor einer öffentlichen Beta sollte die ZIP-Datei zusätzlich auf einem frischen
+Vor einer öffentlichen Beta sollte ein späterer Release-Build zusätzlich auf einem frischen
 Windows-10- und Windows-11-64-Bit-System ohne Python und ohne PySide6 getestet
 werden. Der Build ist nicht digital signiert; Windows SmartScreen kann daher
 eine Warnung anzeigen.

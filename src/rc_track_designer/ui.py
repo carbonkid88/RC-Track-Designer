@@ -10,16 +10,20 @@ from PySide6.QtGui import (
     QAction, QActionGroup, QCloseEvent, QDesktopServices, QIcon, QKeySequence, QPixmap,
 )
 from PySide6.QtPrintSupport import QPrintDialog, QPrinter
+from PySide6.QtSvg import QSvgRenderer
+from PySide6.QtGui import QPainter
 from PySide6.QtWidgets import (
     QAbstractSpinBox, QApplication, QComboBox, QDialog, QDialogButtonBox, QDoubleSpinBox,
     QDockWidget, QFileDialog, QFormLayout, QFrame, QGroupBox, QHBoxLayout, QLabel, QMainWindow,
-    QMenu, QMessageBox, QTabWidget, QTextBrowser, QToolBar, QToolButton, QVBoxLayout, QWidget,
+    QMenu, QMessageBox, QTabWidget, QTextBrowser, QToolBar, QToolButton,
+    QVBoxLayout, QWidget,
 )
 
 from . import __release_name__
 from .canvas import TrackCanvas
 from .i18n import TranslationManager
 from .model import PlanningObject, TrackElement, TrackProject
+from .track_length import track_length
 from .printing import (
     LayoutPrintPreviewDialog,
     PrintOptions,
@@ -30,6 +34,27 @@ from .printing import (
 )
 from .storage import load_project, save_project
 from .themes import apply_theme
+from .unit_spin import UnitSpinBox
+from .units import dimension
+
+
+def _rotation_icon(clockwise: bool) -> QIcon:
+    transform = "" if clockwise else "translate(16 0) scale(-1 1)"
+    icon = QIcon()
+    for mode, color in ((QIcon.Mode.Normal, "#ffffff"),
+                        (QIcon.Mode.Disabled, "#81858a")):
+        svg = QSvgRenderer(f'''<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 16 16">
+          <path transform="{transform}" d="M3 9a5 5 0 1 1 10 0 M10 7l3 3 2-3"
+                fill="none" stroke="{color}" stroke-width="1.6" stroke-linecap="round"
+                stroke-linejoin="round"/></svg>'''.encode())
+        pixmap = QPixmap(32, 32)
+        pixmap.fill(Qt.GlobalColor.transparent)
+        painter = QPainter(pixmap)
+        svg.render(painter)
+        painter.end()
+        pixmap.setDevicePixelRatio(2)
+        icon.addPixmap(pixmap, mode)
+    return icon
 
 
 class NewProjectDialog(QDialog):
@@ -37,8 +62,12 @@ class NewProjectDialog(QDialog):
         super().__init__(parent)
         self.setWindowTitle(tr("New layout"))
         form = QFormLayout(self)
-        self.length = QDoubleSpinBox(); self.length.setRange(1, 1000); self.length.setValue(30); self.length.setSuffix(" m")
-        self.width = QDoubleSpinBox(); self.width.setRange(1, 1000); self.width.setValue(20); self.width.setSuffix(" m")
+        system = getattr(parent, "unit_system", "metric")
+        self.length = UnitSpinBox(30, 1, 1000, system)
+        self.width = UnitSpinBox(20, 1, 1000, system)
+        if parent is not None and hasattr(parent, "translations"):
+            for spin in (self.length, self.width):
+                spin.set_language(parent.translations.language)
         form.addRow(tr("Track area length:"), self.length)
         form.addRow(tr("Track area width:"), self.width)
         buttons = QDialogButtonBox(QDialogButtonBox.StandardButton.Ok | QDialogButtonBox.StandardButton.Cancel)
@@ -59,6 +88,13 @@ class SettingsDialog(QDialog):
         self.theme_combo.addItem(tr("Dark"), "dark"); self.theme_combo.addItem(tr("Light"), "light")
         self.theme_combo.setCurrentIndex(max(0, self.theme_combo.findData(theme)))
         appearance_form.addRow(tr("Theme:"), self.theme_combo)
+        self.units_combo = QComboBox()
+        self.units_combo.addItem(tr("Metric"), "metric")
+        self.units_combo.addItem(tr("Imperial"), "imperial")
+        self.units_combo.setCurrentIndex(
+            max(0, self.units_combo.findData(getattr(parent, "unit_system", "metric")))
+        )
+        appearance_form.addRow(tr("Unit System"), self.units_combo)
         tabs.addTab(appearance, tr("Appearance"))
         language = QWidget(); language_layout = QVBoxLayout(language)
         language_form = QFormLayout(); self.language_combo = QComboBox()
@@ -80,12 +116,15 @@ class MainWindow(QMainWindow):
         self.settings = QSettings()
         self.translations = TranslationManager(str(self.settings.value("language", "de")))
         self.theme = str(self.settings.value("theme", "dark"))
+        self.unit_system = ("imperial" if self.settings.value("unit_system") == "imperial"
+                            else "metric")
         self.tr_text = self.translations.tr
         self.resize(1200, 800)
         self.current_path: Path | None = None
         self.dirty = False
         self.print_options = PrintOptions()
         self.canvas = TrackCanvas()
+        self.canvas.unit_system = self.unit_system
         # Carpet Mode is the application default for a fresh, untitled
         # workspace. Persisted projects still restore their saved mode.
         self.canvas.set_project(TrackProject(editor_mode="indoor"))
@@ -95,6 +134,7 @@ class MainWindow(QMainWindow):
         self._create_toolbars()
         self._create_properties_dock()
         self.apply_appearance()
+        self._size_planning_buttons()
         self.canvas.project_changed.connect(self._project_changed)
         self.canvas.selection_changed.connect(self._selection_changed)
         self.canvas.status_message.connect(self.statusBar().showMessage)
@@ -102,6 +142,7 @@ class MainWindow(QMainWindow):
             lambda count: self.close_track_action.setEnabled(count == 2)
         )
         self.canvas.close_track_requested.connect(self.close_track)
+        self._update_track_length()
         self.statusBar().showMessage(self.tr_text("Ready — choose an element or click an existing track"))
         self._update_title()
 
@@ -225,8 +266,16 @@ class MainWindow(QMainWindow):
         self.help_menu.addSeparator()
         self.help_menu.addAction(self.about_action)
 
-    def _spin(self, value, minimum, maximum, suffix) -> QDoubleSpinBox:
-        spin = QDoubleSpinBox(); spin.setRange(minimum, maximum); spin.setValue(value); spin.setSuffix(suffix); spin.setDecimals(2)
+    def _spin(self, value, minimum, maximum, suffix, imperial="ft") -> QDoubleSpinBox:
+        if suffix == " m":
+            spin = UnitSpinBox(value, minimum, maximum, self.unit_system, imperial=imperial)
+            spin.set_language(self.translations.language)
+        else:
+            spin = QDoubleSpinBox()
+            spin.setDecimals(2)
+            spin.setRange(minimum, maximum)
+            spin.setValue(value)
+            spin.setSuffix(suffix)
         spin.setButtonSymbols(QAbstractSpinBox.ButtonSymbols.PlusMinus)
         spin.setMinimumWidth(105)
         return spin
@@ -254,8 +303,6 @@ class MainWindow(QMainWindow):
         self.hall_width_spin.setMinimumWidth(78); self.hall_width_spin.setMaximumWidth(82)
         self.hall_length_label = QLabel(f" {tr('L:')} ")
         self.hall_width_label = QLabel(f" {tr('W:')} ")
-        self.hall_length_label.setFixedWidth(20)
-        self.hall_width_label.setFixedWidth(20)
         self.hall_length_label.setToolTip(tr("Track area length:"))
         self.hall_width_label.setToolTip(tr("Track area width:"))
         self.hall_length_spin.setToolTip(tr("Track area length:"))
@@ -282,16 +329,19 @@ class MainWindow(QMainWindow):
         self.rotate_left_button = QToolButton()
         self.rotate_left_button.setText(tr("5° left"))
         self.rotate_left_button.setToolTip(tr("Rotate 5° left"))
-        self.rotate_left_button.setFixedWidth(86)
+        self.rotate_left_button.setIcon(_rotation_icon(False))
+        self.rotate_left_button.setIconSize(QSize(16, 16))
+        self.rotate_left_button.setToolButtonStyle(Qt.ToolButtonStyle.ToolButtonTextBesideIcon)
         self.rotate_left_button.clicked.connect(self.rotate_left_action.trigger)
         self.rotate_right_button = QToolButton()
         self.rotate_right_button.setText(tr("5° right"))
         self.rotate_right_button.setToolTip(tr("Rotate 5° right"))
-        self.rotate_right_button.setFixedWidth(86)
+        self.rotate_right_button.setIcon(_rotation_icon(True))
+        self.rotate_right_button.setIconSize(QSize(16, 16))
+        self.rotate_right_button.setToolButtonStyle(Qt.ToolButtonStyle.ToolButtonTextBesideIcon)
         self.rotate_right_button.clicked.connect(self.rotate_right_action.trigger)
         self.delete_button = QToolButton()
         self.delete_button.setText(tr("Delete selection"))
-        self.delete_button.setFixedWidth(110)
         self.delete_button.clicked.connect(self.delete_action.trigger)
         for action, button in ((self.rotate_left_action, self.rotate_left_button),
                                (self.rotate_right_action, self.rotate_right_button),
@@ -322,7 +372,6 @@ class MainWindow(QMainWindow):
         self.straight_button.setFixedWidth(78)
         element_row.addWidget(self.straight_button)
         self.curve_label = QLabel(f" {tr('Curves:')} ")
-        self.curve_label.setFixedWidth(64)
         element_row.addWidget(self.curve_label)
         self.curve_actions = []
         self.curve_buttons = []
@@ -341,25 +390,20 @@ class MainWindow(QMainWindow):
         planning_row.setContentsMargins(0, 0, 0, 0)
         planning_row.setSpacing(3)
         self.planning_label = QLabel(f" {tr('Markers:')} ")
-        self.planning_label.setFixedWidth(105)
         planning_row.addWidget(self.planning_label)
         self.start_finish_button = QToolButton()
         self.start_finish_button.setDefaultAction(self.start_finish_action)
-        self.start_finish_button.setFixedWidth(110)
         planning_row.addWidget(self.start_finish_button)
         self.timing_loop_button = QToolButton()
         self.timing_loop_button.setDefaultAction(self.timing_loop_action)
-        self.timing_loop_button.setFixedWidth(110)
         planning_row.addWidget(self.timing_loop_button)
         self.starting_grid_button = QToolButton()
         self.starting_grid_button.setDefaultAction(self.starting_grid_action)
-        self.starting_grid_button.setText(tr("Starting grid positions"))
-        self.starting_grid_button.setFixedWidth(110)
+        self.starting_grid_button.setText(tr("Starting positions"))
         planning_row.addWidget(self.starting_grid_button)
         self.drivers_stand_button = QToolButton()
         self.drivers_stand_button.setDefaultAction(self.drivers_stand_action)
         self.drivers_stand_button.setText(tr("Drivers' Stand"))
-        self.drivers_stand_button.setFixedWidth(110)
         planning_row.addWidget(self.drivers_stand_button)
         self.restricted_areas_button = QToolButton()
         self.restricted_areas_button.setText(tr("Restricted areas"))
@@ -371,11 +415,9 @@ class MainWindow(QMainWindow):
             self.restricted_polygon_action,
         ])
         self.restricted_areas_button.setMenu(restricted_menu)
-        self.restricted_areas_button.setFixedWidth(110)
         planning_row.addWidget(self.restricted_areas_button)
         self.measure_palette_button = QToolButton()
         self.measure_palette_button.setDefaultAction(self.measure_action)
-        self.measure_palette_button.setFixedWidth(110)
         planning_row.addWidget(self.measure_palette_button)
         planning_row.addStretch()
         palette_layout.addLayout(planning_row)
@@ -396,7 +438,7 @@ class MainWindow(QMainWindow):
         options.addWidget(self.mode_label)
         options.addWidget(self.mode_combo)
         options.addSeparator()
-        self.width_spin = self._spin(2, 0.1, 20, " m")
+        self.width_spin = self._spin(2, 0.1, 20, " m", "in")
         self.length_spin = self._spin(5, 0.1, 200, " m")
         self.length_spin.setSingleStep(0.5)
         self.radius_spin = self._spin(5, 0.1, 200, " m")
@@ -407,6 +449,8 @@ class MainWindow(QMainWindow):
         self.width_spin.valueChanged.connect(self._width_changed)
         self.length_spin.valueChanged.connect(self._length_changed)
         self.radius_spin.valueChanged.connect(self._radius_changed)
+        self.track_length_label = QLabel()
+        self.statusBar().addPermanentWidget(self.track_length_label)
         self._apply_mode_ui()
         QTimer.singleShot(0, self._position_logo_panel)
 
@@ -418,6 +462,13 @@ class MainWindow(QMainWindow):
         panel_width = 190
         self.logo_panel.setGeometry(self.width() - panel_width, top,
                                     panel_width, max(1, bottom - top + 1))
+        buttons = (self.delete_button,)
+        fits = all(
+            not button.isVisible() or
+            button.mapTo(self, button.rect().topRight()).x() < self.logo_panel.x()
+            for button in buttons
+        )
+        self.logo_panel.setVisible(fits)
         margins = self.logo_panel.layout().contentsMargins()
         available = QSize(
             max(1, self.logo_panel.width() - margins.left() - margins.right()),
@@ -458,7 +509,7 @@ class MainWindow(QMainWindow):
         self.property_labels = {}
         for name, label_text, value, minimum, maximum, suffix in definitions:
             label = QLabel(label_text); label.setFixedWidth(125)
-            spin = self._spin(value, minimum, maximum, suffix)
+            spin = self._spin(value, minimum, maximum, suffix, "in" if name == "width" else "ft")
             if name in {"length", "radius"}:
                 spin.setSingleStep(0.5)
             spin.valueChanged.connect(lambda new_value, key=name: self._property_changed(key, new_value))
@@ -519,6 +570,8 @@ class MainWindow(QMainWindow):
                 "radius": 0.1,
             }
             for name, spin in self.property_spins.items():
+                if name == "length":
+                    spin.refresh_units(imperial="ft" if element.kind in {"start_finish", "timing_loop"} else "in")
                 if name in {"length", "width"}:
                     spin.blockSignals(True)
                     spin.setRange(0.1, 200)
@@ -544,6 +597,9 @@ class MainWindow(QMainWindow):
             ))
             return
         width_spin = self.property_spins["width"]
+        large_unit = "in" if element.element_type == "boundary" else "ft"
+        for name in ("length", "radius"):
+            self.property_spins[name].refresh_units(imperial=large_unit)
         self.property_labels["length"].setText(self.tr_text("Length:"))
         for name in ("x", "y", "width"):
             self.property_spins[name].setEnabled(True)
@@ -567,9 +623,12 @@ class MainWindow(QMainWindow):
                   "width": element.width * 100 if element.element_type == "boundary" else element.width,
                   "length": element.length, "radius": element.radius,
                   "angle_deg": element.angle_deg if element.kind != "straight" else 0.0}
-        self.property_spins["radius"].setMinimum(
+        radius_spin = self.property_spins["radius"]
+        radius_spin.blockSignals(True)
+        radius_spin.setMinimum(
             element.minimum_centerline_radius if element.kind != "straight" else 0.1
         )
+        radius_spin.blockSignals(False)
         for name, spin in self.property_spins.items():
             spin.blockSignals(True); spin.setValue(values[name]); spin.blockSignals(False)
         is_curve = element.kind != "straight"
@@ -601,12 +660,12 @@ class MainWindow(QMainWindow):
             value_metres = value
         self.canvas.default_width = value_metres
         minimum_radius = value_metres / 2
+        self.radius_spin.blockSignals(True)
         self.radius_spin.setMinimum(minimum_radius)
         radius = max(self.radius_spin.value(), minimum_radius)
         if radius != self.radius_spin.value():
-            self.radius_spin.blockSignals(True)
             self.radius_spin.setValue(radius)
-            self.radius_spin.blockSignals(False)
+        self.radius_spin.blockSignals(False)
         self.canvas.default_radius = radius
         if isinstance(self.canvas.selected, TrackElement):
             values = {"width": value_metres}
@@ -663,20 +722,13 @@ class MainWindow(QMainWindow):
         mode = str(self.mode_combo.currentData())
         if mode == self.canvas.project.editor_mode:
             return
-        if self.dirty:
-            box = QMessageBox(
-                QMessageBox.Icon.Question,
-                self.tr_text("Unsaved changes"),
-                self.tr_text("Save changes before continuing?"),
-                QMessageBox.StandardButton.Save | QMessageBox.StandardButton.Cancel,
-                self,
+        if not self._can_discard():
+            blocked = self.mode_combo.blockSignals(True)
+            self.mode_combo.setCurrentIndex(
+                self.mode_combo.findData(self.canvas.project.editor_mode)
             )
-            box.button(QMessageBox.StandardButton.Save).setText(self.tr_text("Save"))
-            box.button(QMessageBox.StandardButton.Cancel).setText(self.tr_text("Cancel"))
-            if (QMessageBox.StandardButton(box.exec()) != QMessageBox.StandardButton.Save
-                    or not self.save()):
-                self._apply_mode_ui()
-                return
+            self.mode_combo.blockSignals(blocked)
+            return
         length = self.canvas.project.hall_length
         width = self.canvas.project.hall_width
         self.canvas.set_project(TrackProject(length, width, editor_mode=mode))
@@ -688,6 +740,8 @@ class MainWindow(QMainWindow):
 
     def _apply_mode_ui(self) -> None:
         indoor = self.canvas.project.editor_mode == "indoor"
+        for spin in (self.length_spin, self.radius_spin):
+            spin.refresh_units(imperial="in" if indoor else "ft")
         for action in (self.restricted_rectangle_action, self.restricted_circle_action,
                        self.restricted_polygon_action):
             action.setVisible(True)
@@ -730,6 +784,7 @@ class MainWindow(QMainWindow):
                 property_width.setDecimals(2); property_width.setSuffix(" m")
                 property_width.setValue(2)
             property_width.blockSignals(False)
+        self._update_track_length()
         self.canvas.update()
 
     def _mark_dirty(self) -> None:
@@ -740,6 +795,17 @@ class MainWindow(QMainWindow):
         if (hasattr(self, "mode_combo")
                 and self.mode_combo.currentData() != self.canvas.project.editor_mode):
             self._apply_mode_ui()
+        self._update_track_length()
+
+    def _update_track_length(self) -> None:
+        project = self.canvas.project
+        self.track_length_label.setVisible(project.editor_mode == "normal")
+        if project.editor_mode != "normal":
+            return
+        length, closed = track_length(project)
+        number = dimension(length, self.unit_system, language=self.translations.language)
+        label = "Lap length: {length}" if closed else "Track length: {length}"
+        self.track_length_label.setText(self.tr_text(label).format(length=number))
 
     def _update_title(self) -> None:
         self.setWindowTitle(f"RC Track Designer {__release_name__}")
@@ -767,10 +833,26 @@ class MainWindow(QMainWindow):
         self.tr_text = self.translations.tr
         self.settings.setValue("theme", new_theme)
         self.settings.setValue("language", new_language)
+        self.set_unit_system(str(dialog.units_combo.currentData()))
         if language_changed:
             self.retranslate_ui()
         self.apply_appearance()
-        self.statusBar().showMessage(self.tr_text("Ready — choose an element or click an existing track"), 4000)
+        self._size_planning_buttons()
+        if not self.canvas.measurement.active:
+            self.statusBar().showMessage(self.tr_text("Ready — choose an element or click an existing track"), 4000)
+
+    def set_unit_system(self, system: str) -> None:
+        self.unit_system = system
+        self.settings.setValue("unit_system", system)
+        self.canvas.unit_system = system
+        for spin in self.findChildren(UnitSpinBox):
+            spin.set_language(self.translations.language)
+            spin.refresh_units(system)
+        self._update_track_length()
+        self.statusBar().clearMessage()
+        if self.canvas.measurement.active:
+            self.canvas.update_measurement_status()
+        self.canvas.update()
 
     def dismiss_current(self) -> None:
         if self.canvas.measurement.active:
@@ -800,10 +882,14 @@ class MainWindow(QMainWindow):
         for element_id, name, before, after in proposal.changed:
             element = self.canvas.project.element_by_id(element_id)
             element_name = tr("Straight" if element.kind == "straight" else "Curve")
-            unit = "°" if name == "angle_deg" else " m"
+            def measure(value):
+                if name == "angle_deg":
+                    return f"{value:.3f}"+chr(176)
+                return dimension(value, self.unit_system, language=self.translations.language)
+
             lines.append(
-                f"• {element_name} — {parameter_names[name]}: "
-                f"{before:.3f}{unit} → {after:.3f}{unit}"
+                f"{chr(8226)} {element_name} {chr(8212)} {parameter_names[name]}: "
+                f"{measure(before)} {chr(8594)} {measure(after)}"
             )
         details = "\n".join(lines) or tr("Only the final connection is required.")
         box = QMessageBox(
@@ -831,8 +917,10 @@ class MainWindow(QMainWindow):
         browser.setOpenExternalLinks(True)
         sections = (
             ("Create a track area", "Create a new project and enter the length and width of the available track area. The internal unit is metres."),
-            ("Choose an editing mode", "Track Mode creates filled track elements. Carpet Mode replaces the palette with solid yellow barriers on an anthracite carpet. Before switching modes, unsaved work must be saved. The selected mode then starts with an empty track area using the same dimensions."),
+            ("Choose an editing mode", "Track Mode creates filled track elements. Carpet Mode replaces the palette with solid yellow barriers on an anthracite carpet. When switching modes, you can save or discard unsaved changes, or cancel the switch. The selected mode then starts with an empty track area using the same dimensions."),
             ("Add magnet points", "In Carpet Mode, right-click a straight barrier to add a magnet point. Multiple straights and curves may meet at every barrier connector, including already connected endpoints. Drag a connected endpoint to move the joint; adjacent elements adjust their geometry while their opposite connectors stay fixed. Added points can be dragged along their straight. Right-click an added magnet point to remove it."),
+            ("Units", "Choose Metric or Imperial in Settings. Imperial lengths use feet or inches according to the field. Projects always store metres."),
+            ("Track length", "Track Mode shows the exact road centreline length in the status bar. A single closed circuit shows its lap length. Open or disconnected sections show their total laid length."),
             ("Place and connect elements", "Choose a straight or neutral curve angle from the upper palette. Click an empty position for a free element, or click a blue free connector to continue the track automatically. Curves rotate through 360 degrees and can snap using either endpoint. Green connectors are connected; the orange connector is active."),
             ("Select and edit", "Click an element to select and drag it. Hold Shift while clicking, or draw a selection rectangle, to select several elements. Use the properties panel for exact dimensions and positions. A selected segment rotates 5 degrees with the Left and Right arrow keys; hold a key down for continuous rotation. Right-click a selected segment to delete the selection. Esc cancels placement or clears the selection."),
             ("Close gaps and move groups", "Drag the free connector of a one-sided connected element to change its length, radius or curve angle. Release it near a compatible connector to close the gap. A selected connected group moves as one rigid unit and can snap to an external free connector."),
@@ -930,9 +1018,10 @@ class MainWindow(QMainWindow):
             menu.setTitle(tr(source))
         self.elements_label.setText(f" {tr('Elements:')} ")
         self.planning_label.setText(f" {tr('Markers:')} ")
-        self.starting_grid_button.setText(tr("Starting grid positions"))
+        self.starting_grid_button.setText(tr("Starting positions"))
         self.drivers_stand_button.setText(tr("Drivers' Stand"))
         self.restricted_areas_button.setText(tr("Restricted areas"))
+        self._size_planning_buttons()
         self.length_label.setText(f" {tr('Straight length:')} ")
         self.radius_label.setText(f" {tr('Centerline radius:')} ")
         self.hall_length_label.setText(f" {tr('L:')} ")
@@ -955,7 +1044,17 @@ class MainWindow(QMainWindow):
             self.property_labels["width"].setText(tr("Boundary width:"))
         self._sync_properties(self.canvas.selected_planning or self.canvas.selected)
         self.canvas.set_appearance({}, tr, self.translations.language)
+        self._update_track_length()
         self._update_title()
+
+    def _size_planning_buttons(self) -> None:
+        buttons = (self.start_finish_button, self.timing_loop_button,
+                   self.starting_grid_button, self.drivers_stand_button,
+                   self.restricted_areas_button, self.measure_palette_button)
+        width = max(110, *(button.sizeHint().width() for button in buttons))
+        for button in buttons:
+            button.setFixedWidth(width)
+        QTimer.singleShot(0, self._position_logo_panel)
 
     def _project_print_title(self) -> str:
         if self.current_path:
@@ -982,6 +1081,8 @@ class MainWindow(QMainWindow):
             self._project_print_title(),
             self.tr_text,
             self,
+            unit_system=self.unit_system,
+            language=self.translations.language,
         )
         dialog.exec()
         self.print_options = dialog.options()
@@ -1002,6 +1103,8 @@ class MainWindow(QMainWindow):
                 options,
                 title=self._project_print_title(),
                 tr=self.tr_text,
+                unit_system=self.unit_system,
+                language=self.translations.language,
             )
         except (OSError, ValueError) as error:
             QMessageBox.critical(self, self.tr_text("Print failed"), str(error))
@@ -1048,6 +1151,8 @@ class MainWindow(QMainWindow):
                 options,
                 title=self._project_print_title(),
                 tr=self.tr_text,
+                unit_system=self.unit_system,
+                language=self.translations.language,
             )
             if not path.is_file() or path.stat().st_size == 0:
                 raise OSError(self.tr_text("The PDF file could not be created."))
@@ -1069,9 +1174,8 @@ class MainWindow(QMainWindow):
         box.button(QMessageBox.StandardButton.Discard).setText(self.tr_text("Discard"))
         box.button(QMessageBox.StandardButton.Cancel).setText(self.tr_text("Cancel"))
         answer = QMessageBox.StandardButton(box.exec())
-        if answer == QMessageBox.StandardButton.Cancel: return False
         if answer == QMessageBox.StandardButton.Save: return self.save()
-        return True
+        return answer == QMessageBox.StandardButton.Discard
 
     def new_project(self) -> None:
         if not self._can_discard(): return

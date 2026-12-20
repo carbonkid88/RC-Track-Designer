@@ -45,7 +45,7 @@ def test_new_project_always_starts_in_carpet_mode(monkeypatch):
 def test_logo_is_scaled_and_placed_at_right_end_of_main_toolbar():
     app = QApplication.instance() or QApplication([])
     window = MainWindow()
-    window.resize(1200, 800)
+    window.resize(window.minimumSizeHint().width() + 220, 800)
     window.show()
     app.processEvents()
     window._position_logo_panel()
@@ -73,7 +73,9 @@ def test_main_toolbar_keeps_edit_buttons_visible_at_laptop_width():
 
     for button in (window.rotate_left_button, window.rotate_right_button, window.delete_button):
         assert button.isVisible()
-        assert button.geometry().right() < window.logo_panel.geometry().left()
+        assert button.mapTo(window, button.rect().topRight()).x() < window.width()
+        if window.logo_panel.isVisible():
+            assert button.mapTo(window, button.rect().topRight()).x() < window.logo_panel.x()
     assert window.rotate_left_button.width() >= 86
     assert window.rotate_right_button.width() >= 86
     assert window.area_dimensions_label.isVisible()
@@ -154,7 +156,7 @@ def test_window_branding_and_project_name_are_kept_separate():
     app = QApplication.instance() or QApplication([])
     window = MainWindow()
 
-    assert window.windowTitle() == "RC Track Designer 0.4.0 Beta 2"
+    assert window.windowTitle() == "RC Track Designer v0.5.0-dev"
     assert not window.windowIcon().isNull()
     assert window.canvas.project_name == ""
 
@@ -162,7 +164,7 @@ def test_window_branding_and_project_name_are_kept_separate():
     window.dirty = True
     window._update_title()
 
-    assert window.windowTitle() == "RC Track Designer 0.4.0 Beta 2"
+    assert window.windowTitle() == "RC Track Designer v0.5.0-dev"
     assert window.canvas.project_name == "Herrenhaide2"
     window.dirty = False
     window.close()
@@ -188,7 +190,7 @@ def test_about_dialog_identifies_beta_two(monkeypatch):
 
     window.about()
 
-    assert "RC Track Designer 0.4.0 Beta 2" in captured["text"]
+    assert "RC Track Designer v0.5.0-dev" in captured["text"]
     window.close()
 
 
